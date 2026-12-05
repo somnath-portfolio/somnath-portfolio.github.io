@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Welcome to Mr. Somnath Mandal Portfolio</title>
+
+  <!-- Premium Editorial Fonts: Cormorant Garamond, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=JetBrains+Mono:wght@300;400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            void: '#030305',
+            surface: '#09090d',
+            ivory: '#F4F1EA',
+            slate: '#8B8D98',
+            champagne: '#D6C3A5',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #030305;
+      --ivory: #F4F1EA;
+      --slate: #8B8D98;
+      --hairline: rgba(244, 241, 234, 0.12);
+      --accent: #D6C3A5;
+      --accent-rgb: 214, 195, 165;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--ivory);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #030305; }
+    ::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.35); }
+
+    /* Fixed Full-Screen 3D WebGL Canvas */
+    #cinema-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Subtle 35mm Film Grain Overlay */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: radial-gradient(rgba(244, 241, 234, 0.55) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* Subtle Vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(3, 3, 5, 0.82) 100%);
+    }
+
+    /* Virtual 550vh Scroll Track */
+    #scroll-track {
+      position: relative;
+      height: 550vh;
+      width: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Foreground Editorial Stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 12;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .act {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      will-change: opacity, transform;
+    }
+    .act.active {
+      visibility: visible;
+    }
+
+    .accent-text {
+      color: var(--accent);
+      transition: color 0.7s ease;
+    }
+
+    .panel-glass {
+      background: rgba(9, 9, 13, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--hairline);
+    }
+
+    /* Slide-over Drawers & Modals */
+    .overlay-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .overlay-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-sheet {
+      transform: translateX(100%);
+      transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .overlay-backdrop.open .drawer-sheet {
+      transform: translateX(0);
+    }
+
+    .modal-card {
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .overlay-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Toast */
+    #toast {
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .admin-tab.active {
+      background: rgba(244, 241, 234, 0.1);
+      color: #F4F1EA;
+      border-color: rgba(244, 241, 234, 0.22);
+    }
+
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.35; transform: translateY(0); }
+      50% { opacity: 0.9; transform: translateY(4px); }
+    }
+    .scroll-cue {
+      animation: subtlePulse 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-void text-ivory selection:bg-ivory selection:text-void">
+
+  <!-- Full-Screen 3D WebGL Canvas + Subtle Film Grain & Vignette -->
+  <canvas id="cinema-canvas"></canvas>
+  <div class="film-grain"></div>
+  <div class="vignette"></div>
+
+  <!-- Virtual Scroll Track -->
+  <div id="scroll-track"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MINIMAL TOP NAVIGATION                                                -->
+  <!-- ===================================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-30 px-5 sm:px-9 py-5 flex items-center justify-between pointer-events-none">
+    <button id="nav-home" type="button" class="pointer-events-auto ui-stop font-serif text-lg sm:text-xl tracking-wide text-ivory hover:opacity-75 transition-opacity">
+      <span data-bind="displayName">Mr. Somnath Mandal</span>
+    </button>
+
+    <div class="flex items-center gap-3 pointer-events-auto ui-stop">
+      <button id="sound-btn" type="button" class="px-3.5 py-1.5 rounded-full panel-glass font-mono text-[11px] text-ivory hover:border-white/30 transition-colors flex items-center gap-2">
+        <span id="sound-dot" class="w-1.5 h-1.5 rounded-full bg-ivory/40"></span>
+        <span id="sound-label">Sound Off</span>
+      </button>
+      <button id="play-btn" type="button" class="px-3.5 py-1.5 rounded-full panel-glass font-mono text-[11px] text-ivory hover:border-white/30 transition-colors flex items-center gap-2">
+        <span id="play-dot" class="w-1.5 h-1.5 rounded-full bg-ivory/60"></span>
+        <span id="play-label">Play</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Discreet Right-Edge 5-Dot Vertical Chapter Scrubber -->
+  <nav id="chapter-nav" aria-label="Sections" class="fixed right-4 sm:right-7 top-1/2 -translate-y-1/2 z-30 flex flex-col items-end gap-4 pointer-events-auto ui-stop">
+    <button data-pos="0.0" class="chap-btn group flex items-center gap-2.5" aria-label="Welcome">
+      <span class="chap-label font-mono text-[10px] text-slate opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">01 Welcome</span>
+      <span class="chap-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300"></span>
+    </button>
+    <button data-pos="0.26" class="chap-btn group flex items-center gap-2.5" aria-label="About">
+      <span class="chap-label font-mono text-[10px] text-slate opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">02 About</span>
+      <span class="chap-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300"></span>
+    </button>
+    <button data-pos="0.50" class="chap-btn group flex items-center gap-2.5" aria-label="Work">
+      <span class="chap-label font-mono text-[10px] text-slate opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">03 Work</span>
+      <span class="chap-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300"></span>
+    </button>
+    <button data-pos="0.74" class="chap-btn group flex items-center gap-2.5" aria-label="Expertise">
+      <span class="chap-label font-mono text-[10px] text-slate opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">04 Expertise</span>
+      <span class="chap-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300"></span>
+    </button>
+    <button data-pos="0.98" class="chap-btn group flex items-center gap-2.5" aria-label="Contact">
+      <span class="chap-label font-mono text-[10px] text-slate opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">05 Contact</span>
+      <span class="chap-dot w-1.5 h-1.5 rounded-full bg-white/30 transition-all duration-300"></span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- FOREGROUND 5-ACT EDITORIAL STAGE                                      -->
+  <!-- ===================================================================== -->
+  <main id="stage">
+
+    <!-- ACT I: LUXURY WELCOMING HERO LOCKUP -->
+    <section id="act-1" class="act active flex flex-col items-center justify-center px-6 text-center">
+      <div class="max-w-4xl mx-auto">
+        <p class="font-mono text-[11px] sm:text-xs tracking-[0.34em] uppercase accent-text mb-4" data-bind="welcomePrefix">
+          Welcome to
+        </p>
+        <h1 class="font-serif font-light text-5xl sm:text-7xl md:text-[5.5rem] leading-[0.98] tracking-[-0.02em] text-ivory drop-shadow-[0_6px_30px_rgba(3,3,5,0.85)]" data-bind="displayName">
+          Mr. Somnath Mandal
+        </h1>
+        <p class="font-serif italic font-light text-3xl sm:text-5xl md:text-6xl leading-tight accent-text mt-1 drop-shadow-[0_4px_24px_rgba(3,3,5,0.85)]" data-bind="portfolioSuffix">
+          Portfolio
+        </p>
+
+        <div class="w-12 h-px bg-ivory/20 mx-auto my-6"></div>
+
+        <p class="font-sans font-light text-xs sm:text-sm tracking-wide text-ivory/80">
+          Frontend Developer &middot; AI Engineering &middot; Zero-Cost Web Systems
+        </p>
+        <p class="font-mono text-[11px] text-slate mt-2.5" data-bind="location">
+          Malda District, West Bengal, India
+        </p>
+      </div>
+
+      <!-- Subtle Scroll & Multiverse Cue -->
+      <div class="absolute bottom-20 sm:bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 w-full px-4">
+        <span class="font-mono text-[10px] tracking-[0.22em] uppercase text-slate">Scroll to explore &middot; Tap anywhere to open a multiverse rift</span>
+        <span class="scroll-cue block w-px h-7 bg-gradient-to-b from-champagne/80 to-transparent"></span>
+      </div>
+    </section>
+
+    <!-- ACT II: ABOUT & ACADEMIC STANDING (2-Column Editorial Layout) -->
+    <section id="act-2" class="act flex items-center justify-center px-5 sm:px-10 lg:px-16">
+      <div class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pointer-events-auto ui-stop">
+        <!-- Left Column: Concise Human Bio -->
+        <div class="lg:col-span-7 space-y-5">
+          <p class="font-mono text-[11px] tracking-[0.24em] uppercase accent-text">02 / About</p>
+          <h2 class="font-serif font-light text-3xl sm:text-5xl leading-[1.1] tracking-[-0.01em] text-ivory">
+            Practical web systems, engineered with <span class="italic accent-text">clarity.</span>
+          </h2>
+          <p id="bio-display" class="font-sans font-light text-sm sm:text-[15px] leading-relaxed text-ivory/80 max-w-xl">
+            Based in Malda District, West Bengal, India, Somnath Mandal builds clean, fast, zero-cost web applications, responsive frontend interfaces, and automated Google Apps Script systems tailored for real-world operations.
+          </p>
+          <p class="font-mono text-[11px] text-slate" data-bind="location">
+            Malda District, West Bengal, India
+          </p>
+        </div>
+
+        <!-- Right Column: Professional Academic Standing Card -->
+        <div class="lg:col-span-5">
+          <div class="panel-glass rounded-2xl p-6 sm:p-7 space-y-4">
+            <p class="font-mono text-[10px] tracking-[0.22em] uppercase accent-text">
+              Education &amp; Academic Standing
+            </p>
+            <div class="space-y-1.5">
+              <h3 class="font-serif text-2xl sm:text-[1.7rem] font-normal leading-snug text-ivory" data-bind="academicTitle">
+                Secondary Education — Class X (Ongoing)
+              </h3>
+              <p class="font-mono text-[11px] text-slate" data-bind="academicLocation">
+                Malda District, West Bengal, India
+              </p>
+            </div>
+            <div class="h-px w-full bg-ivory/10"></div>
+            <p class="font-sans font-light text-xs sm:text-[13px] leading-relaxed text-ivory/75" data-bind="academicSummary">
+              Pursuing Class X studies while independently engineering production-grade frontend websites, AI-assisted workflows, and zero-cost business &amp; institutional web apps.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT III: SELECTED WORK (Gargantua Black Hole Background) -->
+    <section id="act-3" class="act flex items-center px-5 sm:px-10 lg:px-16">
+      <div class="w-full max-w-xl ml-auto mr-0 sm:mr-10 pointer-events-auto ui-stop">
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-ivory/15">
+          <span class="font-mono text-[11px] tracking-[0.22em] accent-text uppercase">03 / Selected Work</span>
+          <span id="project-count" class="font-mono text-[11px] text-slate">02</span>
+        </div>
+
+        <div id="projects-list" class="flex flex-col divide-y divide-ivory/10 panel-glass rounded-2xl overflow-hidden">
+          <!-- Rendered dynamically from CMS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT IV: CORE EXPERTISE (Exoplanet Background) -->
+    <section id="act-4" class="act flex items-center px-5 sm:px-10 lg:px-16">
+      <div class="w-full max-w-4xl mx-auto pointer-events-auto ui-stop">
+        <div class="mb-7">
+          <p class="font-mono text-[11px] tracking-[0.22em] accent-text uppercase mb-2">04 / Core Expertise</p>
+          <h2 class="font-serif font-light text-3xl sm:text-5xl text-ivory">
+            Disciplines &amp; <span class="italic accent-text">craft.</span>
+          </h2>
+        </div>
+
+        <div id="skills-grid" class="grid grid-cols-1 sm:grid-cols-2 border-t border-l border-ivory/15 panel-glass rounded-2xl overflow-hidden">
+          <!-- Rendered dynamically from CMS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT V: DIRECT CONTACT & MINIMAL FOOTER (Total Solar Eclipse Background) -->
+    <section id="act-5" class="act flex flex-col justify-between pt-24 pb-8 px-5 sm:px-10">
+      <div class="flex-1 flex items-center justify-center">
+        <div class="max-w-2xl mx-auto text-center space-y-6 pointer-events-auto ui-stop">
+          <p class="font-mono text-[11px] tracking-[0.24em] uppercase accent-text">05 / Direct Contact</p>
+          <h2 class="font-serif font-light text-4xl sm:text-6xl leading-[1.05] text-ivory">
+            Let's build something <span class="italic accent-text">lasting.</span>
+          </h2>
+
+          <div class="pt-1">
+            <a id="direct-mailto-link" href="mailto:Enquiry@somnath.in" class="inline-block font-serif italic text-2xl sm:text-4xl text-ivory hover:text-champagne transition-colors border-b border-ivory/25 pb-1">
+              <span data-bind="email">Enquiry@somnath.in</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button id="open-enquiry-btn" type="button" class="px-6 py-2.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+              Send Project Enquiry
+            </button>
+            <button id="copy-email-btn" type="button" class="px-5 py-2.5 rounded-full panel-glass font-mono text-xs text-ivory hover:border-ivory/35 transition-colors">
+              <span id="copy-label">Copy Email</span>
+            </button>
+            <button id="replay-btn" type="button" class="px-5 py-2.5 rounded-full panel-glass font-mono text-xs text-slate hover:text-ivory hover:border-ivory/35 transition-colors">
+              Replay Journey
+            </button>
+          </div>
+
+          <p class="font-mono text-[11px] text-slate pt-1">
+            <span data-bind="location">Malda District, West Bengal, India</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Minimal Front-Page Footer -->
+      <footer class="w-full max-w-5xl mx-auto pt-4 border-t border-ivory/12 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono text-slate pointer-events-auto ui-stop">
+        <span>&copy; 2026 <span data-bind="displayName">Mr. Somnath Mandal</span></span>
+        <div class="flex items-center gap-5">
+          <button id="open-privacy-btn" type="button" class="hover:text-ivory transition-colors">Privacy Policy</button>
+          <button id="open-terms-btn" type="button" class="hover:text-ivory transition-colors">Terms &amp; Conditions</button>
+          <button id="open-admin-btn" type="button" class="hover:text-ivory transition-colors">Admin</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- DISMISSIBLE FLOATING BOTTOM AVAILABILITY BAR                          -->
+  <!-- ===================================================================== -->
+  <div id="floating-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto ui-stop transition-all duration-300">
+    <div class="panel-glass rounded-full pl-3.5 pr-2 py-1.5 flex items-center gap-3 shadow-2xl">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <span class="text-xs text-ivory whitespace-nowrap">Available for projects</span>
+      <button id="float-contact-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors whitespace-nowrap">
+        Contact Somnath
+      </button>
+      <button id="float-dismiss-btn" type="button" aria-label="Dismiss availability bar" class="w-6 h-6 rounded-full text-slate hover:text-ivory flex items-center justify-center text-sm">
+        &times;
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PROJECT CASE STUDY SLIDE-OVER DRAWER                                  -->
+  <!-- ===================================================================== -->
+  <div id="project-drawer" class="overlay-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end ui-stop">
+    <aside class="drawer-sheet w-full max-w-lg h-full bg-surface border-l border-ivory/15 flex flex-col overflow-y-auto">
+      <div class="sticky top-0 z-10 px-6 py-4 bg-surface/95 backdrop-blur-md border-b border-ivory/12 flex items-center justify-between">
+        <span id="pd-tag" class="font-mono text-[11px] accent-text uppercase">Zero-Cost Architecture</span>
+        <button id="pd-close" type="button" class="px-3 py-1 rounded-full border border-ivory/15 font-mono text-[11px] text-slate hover:text-ivory">
+          Close
+        </button>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6 flex-1">
+        <h3 id="pd-title" class="font-serif text-3xl sm:text-4xl font-light leading-tight text-ivory"></h3>
+        <p id="pd-summary" class="text-sm font-light leading-relaxed text-ivory/80"></p>
+
+        <div class="pt-4 border-t border-ivory/12">
+          <p class="font-mono text-[10px] text-slate uppercase tracking-widest mb-2.5">Key Features &amp; Architecture</p>
+          <ul id="pd-highlights" class="space-y-2 text-xs text-ivory/80 list-disc list-inside"></ul>
+        </div>
+
+        <div class="pt-4 border-t border-ivory/12">
+          <p class="font-mono text-[10px] text-slate uppercase tracking-widest mb-2.5">Stack</p>
+          <div id="pd-stack" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="pt-6">
+          <button id="pd-enquire" type="button" class="w-full py-3 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+            Request a Similar Build
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CLIENT ENQUIRY MODAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="enquiry-modal" class="overlay-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 ui-stop">
+    <div class="modal-card w-full max-w-lg bg-surface border border-ivory/15 rounded-2xl p-6 sm:p-7 relative">
+      <button id="eq-close" type="button" aria-label="Close enquiry modal" class="absolute top-4 right-4 w-8 h-8 rounded-full border border-ivory/15 text-slate hover:text-ivory flex items-center justify-center">&times;</button>
+
+      <p class="font-mono text-[10px] tracking-[0.22em] accent-text uppercase mb-1">Direct Enquiry</p>
+      <h3 class="font-serif text-2xl sm:text-3xl font-light text-ivory mb-5">Start a conversation</h3>
+
+      <form id="enquiry-form" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-mono text-[10px] text-slate uppercase mb-1">Your Name</label>
+            <input id="eq-name" type="text" required placeholder="Your full name" class="w-full px-3.5 py-2.5 rounded-lg bg-void border border-ivory/15 text-xs text-ivory placeholder:text-slate/50 focus:outline-none focus:border-ivory/40" />
+          </div>
+          <div>
+            <label class="block font-mono text-[10px] text-slate uppercase mb-1">Email</label>
+            <input id="eq-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-lg bg-void border border-ivory/15 text-xs text-ivory placeholder:text-slate/50 focus:outline-none focus:border-ivory/40" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] text-slate uppercase mb-1">Project Type</label>
+          <select id="eq-type" class="w-full px-3.5 py-2.5 rounded-lg bg-void border border-ivory/15 text-xs text-ivory focus:outline-none focus:border-ivory/40">
+            <option value="Website">Website</option>
+            <option value="Web App">Web App</option>
+            <option value="Google Apps Script">Google Apps Script</option>
+            <option value="AI Prompting">AI Prompting</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-mono text-[10px] text-slate uppercase mb-1">Message</label>
+          <textarea id="eq-message" rows="3" required placeholder="Share your requirements or timeline..." class="w-full px-3.5 py-2.5 rounded-lg bg-void border border-ivory/15 text-xs text-ivory placeholder:text-slate/50 focus:outline-none focus:border-ivory/40 resize-none"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+            Send Request
+          </button>
+          <a id="eq-direct-mailto" href="mailto:Enquiry@somnath.in" class="font-mono text-[11px] text-slate hover:text-ivory transition-colors underline underline-offset-4">
+            Send Directly via Email App
+          </a>
+        </div>
+      </form>
+
+      <!-- Post-Submit Confirmation View -->
+      <div id="eq-success" class="hidden space-y-4 py-4 text-center">
+        <p class="font-serif text-2xl text-ivory">Request saved.</p>
+        <p class="text-xs text-slate leading-relaxed">
+          Your enquiry has been recorded. You can also open a pre-filled email right now to reach <span data-bind="email" class="text-ivory">Enquiry@somnath.in</span> directly.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <a id="eq-prefilled-mailto" href="mailto:Enquiry@somnath.in" class="px-5 py-2.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+            Send Directly via Email App
+          </a>
+          <button id="eq-another" type="button" class="px-4 py-2.5 rounded-full border border-ivory/15 text-xs text-ivory hover:bg-white/5 transition-colors">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LEGAL MODAL (PRIVACY POLICY & TERMS & CONDITIONS)                     -->
+  <!-- ===================================================================== -->
+  <div id="legal-modal" class="overlay-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 ui-stop">
+    <div class="modal-card w-full max-w-xl max-h-[82vh] bg-surface border border-ivory/15 rounded-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-ivory/12 flex items-center justify-between">
+        <h3 id="legal-title" class="font-serif text-2xl font-normal text-ivory"></h3>
+        <button id="legal-close" type="button" class="w-8 h-8 rounded-full border border-ivory/15 text-slate hover:text-ivory flex items-center justify-center">&times;</button>
+      </div>
+      <div id="legal-body" class="p-6 overflow-y-auto text-xs sm:text-[13px] font-light leading-relaxed text-ivory/80 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ADMIN LOGIN MODAL                                                     -->
+  <!-- ===================================================================== -->
+  <div id="admin-login-modal" class="overlay-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 ui-stop">
+    <div class="modal-card w-full max-w-sm bg-surface border border-ivory/15 rounded-2xl p-6 relative">
+      <button id="al-close" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full border border-ivory/15 text-slate hover:text-ivory flex items-center justify-center">&times;</button>
+      <p class="font-mono text-[10px] accent-text uppercase tracking-widest mb-1">Admin Access</p>
+      <h3 class="font-serif text-2xl font-normal text-ivory mb-4">Sign in to Dashboard</h3>
+      <form id="admin-login-form" class="space-y-3.5">
+        <div>
+          <label class="block font-mono text-[10px] text-slate uppercase mb-1">Password</label>
+          <input id="al-password" type="password" required placeholder="Enter admin password" class="w-full px-3.5 py-2.5 rounded-lg bg-void border border-ivory/15 text-xs text-ivory focus:outline-none focus:border-ivory/40" />
+        </div>
+        <p id="al-error" class="text-xs text-red-400 hidden">Incorrect password.</p>
+        <button type="submit" class="w-full py-2.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+          Login
+        </button>
+        <p class="font-mono text-[10px] text-slate text-center">Default: somnath2026 (changeable in Settings)</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FULL-HEIGHT ADMIN CMS & ANALYTICS DASHBOARD                           -->
+  <!-- ===================================================================== -->
+  <div id="admin-dashboard" class="overlay-backdrop fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex justify-end ui-stop">
+    <div class="drawer-sheet w-full max-w-5xl h-full bg-surface border-l border-ivory/15 flex flex-col">
+      <!-- Header -->
+      <div class="px-5 sm:px-7 py-4 border-b border-ivory/12 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-serif text-2xl font-normal text-ivory">Portfolio Admin</h3>
+          <p class="font-mono text-[10px] text-slate">Live CMS &middot; Visitor &amp; Enquiry Tracker</p>
+        </div>
+        <button id="ad-logout" type="button" class="px-3.5 py-1.5 rounded-full border border-ivory/15 font-mono text-[11px] text-slate hover:text-ivory">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 sm:px-7 py-3 border-b border-ivory/12 flex flex-wrap gap-2">
+        <button data-tab="visitors" class="admin-tab active px-3.5 py-1.5 rounded-lg border border-transparent font-mono text-[11px] text-slate hover:text-ivory">Visitors</button>
+        <button data-tab="enquiries" class="admin-tab px-3.5 py-1.5 rounded-lg border border-transparent font-mono text-[11px] text-slate hover:text-ivory">Enquiries <span id="enq-badge" class="ml-1 px-1.5 py-0.5 rounded bg-white/10 text-[10px]">0</span></button>
+        <button data-tab="cms" class="admin-tab px-3.5 py-1.5 rounded-lg border border-transparent font-mono text-[11px] text-slate hover:text-ivory">Edit Portfolio</button>
+        <button data-tab="settings" class="admin-tab px-3.5 py-1.5 rounded-lg border border-transparent font-mono text-[11px] text-slate hover:text-ivory">Settings &amp; Sync</button>
+      </div>
+
+      <!-- Content -->
+      <div class="flex-1 overflow-y-auto p-5 sm:p-7">
+
+        <!-- TAB 1: VISITORS -->
+        <div id="tab-visitors" class="admin-pane space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-xl bg-void border border-ivory/12">
+              <p class="font-mono text-[10px] text-slate uppercase">Total Visits</p>
+              <p id="stat-total-visits" class="font-serif text-3xl text-ivory mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-xl bg-void border border-ivory/12">
+              <p class="font-mono text-[10px] text-slate uppercase">Today's Visits</p>
+              <p id="stat-today-visits" class="font-serif text-3xl accent-text mt-1">0</p>
+            </div>
+            <div class="p-4 rounded-xl bg-void border border-ivory/12 col-span-2 sm:col-span-1 flex items-center justify-between">
+              <div>
+                <p class="font-mono text-[10px] text-slate uppercase">Log Storage</p>
+                <p class="text-xs text-ivory mt-1">Local + Cloud</p>
+              </div>
+              <button id="clear-visitors-btn" type="button" class="px-3 py-1.5 rounded-lg border border-red-400/30 text-red-300 font-mono text-[10px] hover:bg-red-500/10">Clear Logs</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-ivory/12 overflow-x-auto bg-void">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-ivory/12 font-mono text-[10px] text-slate uppercase">
+                <tr>
+                  <th class="px-4 py-3">Date / Time</th>
+                  <th class="px-4 py-3">Device / Browser</th>
+                  <th class="px-4 py-3">Viewport</th>
+                  <th class="px-4 py-3">Referrer</th>
+                </tr>
+              </thead>
+              <tbody id="visitors-table-body" class="divide-y divide-ivory/10 text-ivory/85"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: ENQUIRIES -->
+        <div id="tab-enquiries" class="admin-pane hidden space-y-4">
+          <div id="enquiries-list" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 3: EDIT PORTFOLIO (LIVE CMS) -->
+        <div id="tab-cms" class="admin-pane hidden space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Welcome Prefix</label>
+              <input id="cms-welcome" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Display Name</label>
+              <input id="cms-name" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Portfolio Suffix</label>
+              <input id="cms-suffix" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Contact Email</label>
+              <input id="cms-email" type="email" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Location</label>
+              <input id="cms-location" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-mono text-[10px] text-slate uppercase mb-1">About Bio</label>
+            <textarea id="cms-bio" rows="3" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory resize-none"></textarea>
+          </div>
+
+          <!-- Academic Standing Fields -->
+          <div class="pt-4 border-t border-ivory/12 space-y-3">
+            <p class="font-mono text-[11px] accent-text uppercase">Academic Standing</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-mono text-[10px] text-slate uppercase mb-1">Education Title</label>
+                <input id="cms-acad-title" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+              </div>
+              <div>
+                <label class="block font-mono text-[10px] text-slate uppercase mb-1">Institution / Region</label>
+                <input id="cms-acad-loc" type="text" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-mono text-[10px] text-slate uppercase mb-1">Academic Summary</label>
+              <textarea id="cms-acad-summary" rows="2" class="w-full px-3.5 py-2 rounded-lg bg-void border border-ivory/15 text-xs text-ivory resize-none"></textarea>
+            </div>
+          </div>
+
+          <!-- Skills Manager -->
+          <div class="pt-4 border-t border-ivory/12 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="font-mono text-[11px] accent-text uppercase">Core Expertise / Skills</p>
+              <button id="cms-add-skill" type="button" class="px-3 py-1 rounded-lg border border-ivory/15 font-mono text-[10px] text-ivory hover:bg-white/5">+ Add Skill</button>
+            </div>
+            <div id="cms-skills-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Projects Manager -->
+          <div class="pt-4 border-t border-ivory/12 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="font-mono text-[11px] accent-text uppercase">Projects</p>
+              <button id="cms-add-project" type="button" class="px-3 py-1 rounded-lg border border-ivory/15 font-mono text-[10px] text-ivory hover:bg-white/5">+ Add Project</button>
+            </div>
+            <div id="cms-projects-list" class="space-y-3"></div>
+          </div>
+
+          <div class="pt-4 border-t border-ivory/12 flex justify-end">
+            <button id="cms-save-btn" type="button" class="px-6 py-2.5 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+              Save Changes Live
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 4: SETTINGS & SYNC -->
+        <div id="tab-settings" class="admin-pane hidden space-y-6 max-w-xl">
+          <div class="p-5 rounded-xl bg-void border border-ivory/12 space-y-3">
+            <p class="font-mono text-[11px] accent-text uppercase">Change Admin Password</p>
+            <input id="set-new-pass" type="password" placeholder="New password (min 6 chars)" class="w-full px-3.5 py-2 rounded-lg bg-surface border border-ivory/15 text-xs text-ivory" />
+            <button id="set-save-pass" type="button" class="px-4 py-2 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+              Update Password
+            </button>
+          </div>
+
+          <div class="p-5 rounded-xl bg-void border border-ivory/12 space-y-3">
+            <p class="font-mono text-[11px] accent-text uppercase">Optional Free Google Apps Script Sync</p>
+            <p class="text-xs text-slate leading-relaxed">
+              Paste your deployed Google Apps Script Web App URL (<code class="text-ivory">/exec</code>) to automatically POST visitor logs and client enquiries to a free Google Sheet across all devices.
+            </p>
+            <input id="set-webhook-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-lg bg-surface border border-ivory/15 text-xs text-ivory" />
+            <div class="flex flex-wrap gap-2">
+              <button id="set-save-webhook" type="button" class="px-4 py-2 rounded-full bg-ivory text-void text-xs font-medium hover:bg-white transition-colors">
+                Save Webhook URL
+              </button>
+              <button id="set-test-webhook" type="button" class="px-4 py-2 rounded-full border border-ivory/15 text-xs text-ivory hover:bg-white/5 transition-colors">
+                Test Sync
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-xl bg-void border border-red-400/20 space-y-3">
+            <p class="font-mono text-[11px] text-red-300 uppercase">Reset Portfolio Data</p>
+            <p class="text-xs text-slate">Restore all portfolio text, skills, and projects back to the original defaults.</p>
+            <button id="set-reset-defaults" type="button" class="px-4 py-2 rounded-full border border-red-400/35 text-red-300 text-xs hover:bg-red-500/10 transition-colors">
+              Reset to Default Data
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 z-[70] px-4 py-2 rounded-full panel-glass font-mono text-[11px] text-ivory"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC, CMS, TRACKING & THREE.JS 3D ENGINE                 -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. DEFAULT PORTFOLIO DATA & STORAGE KEYS
+      // =====================================================================
+      const KEYS = {
+        CMS: 'sm_editorial_cms_v2',
+        VISITORS: 'sm_editorial_visitors_v2',
+        ENQUIRIES: 'sm_editorial_enquiries_v2',
+        PASS: 'sm_editorial_admin_pass_v2',
+        WEBHOOK: 'sm_editorial_webhook_v2',
+      };
+
+      const DEFAULT_CMS = {
+        welcomePrefix: 'Welcome to',
+        displayName: 'Mr. Somnath Mandal',
+        portfolioSuffix: 'Portfolio',
+        email: 'Enquiry@somnath.in',
+        location: 'Malda District, West Bengal, India',
+        bio: 'Based in Malda District, West Bengal, India, Somnath Mandal builds clean, fast, zero-cost web applications, responsive frontend interfaces, and automated Google Apps Script systems tailored for real-world operations.',
+        academicTitle: 'Secondary Education — Class X (Ongoing)',
+        academicLocation: 'Malda District, West Bengal, India',
+        academicSummary: 'Pursuing Class X studies while independently engineering production-grade frontend websites, AI-assisted workflows, and zero-cost business & institutional web apps.',
+        skills: [
+          { title: 'AI Engineering & Website Prompting', desc: 'Designing structured prompts, AI-assisted workflows, and production-ready web interfaces.' },
+          { title: 'Frontend Developer', desc: 'Responsive, high-performance interfaces built with clean HTML, CSS, JavaScript, and WebGL.' },
+          { title: 'Web App Developer', desc: 'End-to-end browser applications tailored for real daily operations without heavy infrastructure.' },
+          { title: 'Google Apps Script Mastered', desc: 'Zero-cost cloud backends, Google Sheets databases, automated emails, and custom web apps.' },
+        ],
+        projects: [
+          {
+            id: 'proj-attendance',
+            title: 'Employee Attendance Management System',
+            tag: 'Zero-Cost Architecture · Google Apps Script, HTML/CSS/JS, QR & Payroll',
+            summary: 'A complete zero-cost attendance and payroll web application powered by Google Apps Script and Google Sheets, eliminating recurring server expenses.',
+            stack: 'Google Apps Script, Google Sheets, HTML5, CSS3, JavaScript, QR Code',
+            highlights: 'QR code check-in & check-out with GPS logging | Automated monthly payroll & late deductions | Leave approval workflow & automated email alerts',
+          },
+          {
+            id: 'proj-school',
+            title: 'School Management System',
+            tag: 'Zero-Cost Architecture · Web App, Student & Academic Records, Google Sheets Backend',
+            summary: 'A streamlined, zero-cost institutional web app for managing student records, daily attendance, and academic administration directly in the browser.',
+            stack: 'Google Apps Script, Google Sheets, Responsive UI, JavaScript',
+            highlights: 'Centralized student & academic record directory | Fast mobile-friendly staff interface | Zero hosting or database maintenance cost',
+          },
+        ],
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        } catch (e) {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      }
+
+      let cmsData = loadJSON(KEYS.CMS, DEFAULT_CMS);
+      let visitors = loadJSON(KEYS.VISITORS, []);
+      let enquiries = loadJSON(KEYS.ENQUIRIES, []);
+      let adminPass = localStorage.getItem(KEYS.PASS) || 'somnath2026';
+      let webhookUrl = localStorage.getItem(KEYS.WEBHOOK) || 'https://script.google.com/macros/s/AKfycby0ywggOv7XMZKTw5MnCwOgqVUjmiTL85qkP6lQW5nDhGUhMNNF42UfRtnw2GD9u67ynQ/exec';
+
+      // =====================================================================
+      // 2. HELPERS: TOAST, ESCAPE & CLOUD WEBHOOK
+      // =====================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function escapeHTML(str) {
+        return String(str || '').replace(/[&<>"']/g, c => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function postToWebhook(type, payload) {
+        if (!webhookUrl) return Promise.resolve(false);
+        return fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type, timestamp: new Date().toISOString(), data: payload }),
+        }).then(() => true).catch(() => false);
+      }
+
+      // =====================================================================
+      // 3. AUTOMATIC VISITOR LOGGING
+      // =====================================================================
+      function detectDevice() {
+        const ua = navigator.userAgent || '';
+        const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua);
+        let browser = 'Browser';
+        if (ua.includes('Edg')) browser = 'Edge';
+        else if (ua.includes('Chrome')) browser = 'Chrome';
+        else if (ua.includes('Safari')) browser = 'Safari';
+        else if (ua.includes('Firefox')) browser = 'Firefox';
+        return `${isMobile ? 'Mobile' : 'Desktop'} / ${browser}`;
+      }
+
+      function logVisit() {
+        const entry = {
+          ts: new Date().toISOString(),
+          device: detectDevice(),
+          viewport: `${window.innerWidth}×${window.innerHeight}`,
+          referrer: document.referrer ? document.referrer.replace(/^https?:\/\//, '').slice(0, 42) : 'Direct',
+        };
+        visitors.unshift(entry);
+        if (visitors.length > 250) visitors = visitors.slice(0, 250);
+        saveJSON(KEYS.VISITORS, visitors);
+        postToWebhook('visitor', entry);
+      }
+      logVisit();
+
+      // =====================================================================
+      // 4. LIVE PORTFOLIO DOM RENDERER
+      // =====================================================================
+      function renderPortfolio() {
+        document.title = `${cmsData.welcomePrefix} ${cmsData.displayName} ${cmsData.portfolioSuffix}`.trim();
+
+        const bindMap = {
+          welcomePrefix: cmsData.welcomePrefix,
+          displayName: cmsData.displayName,
+          portfolioSuffix: cmsData.portfolioSuffix,
+          email: cmsData.email,
+          location: cmsData.location,
+          academicTitle: cmsData.academicTitle,
+          academicLocation: cmsData.academicLocation,
+          academicSummary: cmsData.academicSummary,
+        };
+
+        Object.keys(bindMap).forEach(key => {
+          document.querySelectorAll(`[data-bind="${key}"]`).forEach(el => {
+            el.textContent = bindMap[key] || '';
+          });
+        });
+
+        document.getElementById('bio-display').textContent = cmsData.bio || '';
+
+        const mailHref = `mailto:${encodeURIComponent(cmsData.email)}?subject=${encodeURIComponent('Project Enquiry')}`;
+        document.getElementById('direct-mailto-link').href = mailHref;
+        document.getElementById('eq-direct-mailto').href = mailHref;
+
+        // Skills 2x2 Hairline Grid
+        const skillsGrid = document.getElementById('skills-grid');
+        skillsGrid.innerHTML = cmsData.skills.map((s, i) => `
+          <div class="p-6 sm:p-7 border-b border-r border-ivory/12 hover:bg-white/[0.025] transition-colors">
+            <p class="font-mono text-[10px] accent-text mb-2.5">0${i + 1}</p>
+            <h3 class="font-serif text-xl sm:text-2xl font-normal text-ivory mb-2">${escapeHTML(s.title)}</h3>
+            <p class="text-xs font-light text-slate leading-relaxed">${escapeHTML(s.desc || '')}</p>
+          </div>
+        `).join('');
+
+        // Selected Work Hairline Index
+        const projList = document.getElementById('projects-list');
+        document.getElementById('project-count').textContent = String(cmsData.projects.length).padStart(2, '0');
+        projList.innerHTML = cmsData.projects.map((p, idx) => `
+          <button type="button" data-proj-idx="${idx}" class="proj-item group w-full px-5 sm:px-6 py-5 flex items-center justify-between text-left hover:bg-white/[0.035] transition-colors">
+            <div class="pr-4">
+              <span class="font-mono text-[10px] accent-text block mb-1">0${idx + 1}</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-normal text-ivory group-hover:translate-x-1 transition-transform">${escapeHTML(p.title)}</h3>
+              <p class="font-mono text-[10px] text-slate mt-1.5 leading-relaxed">${escapeHTML(p.tag || '')}</p>
+            </div>
+            <span class="font-mono text-xs accent-text opacity-70 group-hover:opacity-100 shrink-0">&rarr;</span>
+          </button>
+        `).join('');
+
+        projList.querySelectorAll('.proj-item').forEach(btn => {
+          btn.addEventListener('click', () => openProjectDrawer(Number(btn.dataset.projIdx)));
+        });
+      }
+
+      // =====================================================================
+      // 5. PROJECT CASE STUDY DRAWER
+      // =====================================================================
+      const projectDrawer = document.getElementById('project-drawer');
+      function openProjectDrawer(idx) {
+        const p = cmsData.projects[idx];
+        if (!p) return;
+        document.getElementById('pd-tag').textContent = p.tag || 'Zero-Cost Architecture';
+        document.getElementById('pd-title').textContent = p.title;
+        document.getElementById('pd-summary').textContent = p.summary;
+
+        const highlights = String(p.highlights || '').split('|').map(s => s.trim()).filter(Boolean);
+        document.getElementById('pd-highlights').innerHTML = highlights.length
+          ? highlights.map(h => `<li>${escapeHTML(h)}</li>`).join('')
+          : '<li>Custom zero-cost browser architecture</li>';
+
+        const tags = String(p.stack || '').split(',').map(s => s.trim()).filter(Boolean);
+        document.getElementById('pd-stack').innerHTML = tags.map(t =>
+          `<span class="px-3 py-1 rounded-full bg-void border border-ivory/15 font-mono text-[10px] text-ivory/90">${escapeHTML(t)}</span>`
+        ).join('');
+        projectDrawer.classList.add('open');
+      }
+
+      function closeProjectDrawer() { projectDrawer.classList.remove('open'); }
+      document.getElementById('pd-close').addEventListener('click', closeProjectDrawer);
+      projectDrawer.addEventListener('click', e => { if (e.target === projectDrawer) closeProjectDrawer(); });
+      document.getElementById('pd-enquire').addEventListener('click', () => {
+        closeProjectDrawer();
+        openEnquiryModal();
+      });
+
+      // =====================================================================
+      // 6. CLIENT ENQUIRY MODAL & COPY EMAIL
+      // =====================================================================
+      const enquiryModal = document.getElementById('enquiry-modal');
+      const enquiryForm = document.getElementById('enquiry-form');
+      const eqSuccess = document.getElementById('eq-success');
+
+      function openEnquiryModal() {
+        enquiryForm.classList.remove('hidden');
+        eqSuccess.classList.add('hidden');
+        enquiryModal.classList.add('open');
+      }
+      function closeEnquiryModal() { enquiryModal.classList.remove('open'); }
+
+      document.getElementById('open-enquiry-btn').addEventListener('click', openEnquiryModal);
+      document.getElementById('float-contact-btn').addEventListener('click', openEnquiryModal);
+      document.getElementById('eq-close').addEventListener('click', closeEnquiryModal);
+      document.getElementById('eq-another').addEventListener('click', closeEnquiryModal);
+      enquiryModal.addEventListener('click', e => { if (e.target === enquiryModal) closeEnquiryModal(); });
+
+      // Dismissible floating availability bar
+      let barDismissed = false;
+      const floatingBar = document.getElementById('floating-bar');
+      document.getElementById('float-dismiss-btn').addEventListener('click', () => {
+        barDismissed = true;
+        floatingBar.style.display = 'none';
+      });
+
+      document.getElementById('copy-email-btn').addEventListener('click', () => {
+        const tmp = document.createElement('textarea');
+        tmp.value = cmsData.email;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(tmp);
+        document.getElementById('copy-label').textContent = 'Copied';
+        showToast(`Copied ${cmsData.email}`);
+        setTimeout(() => { document.getElementById('copy-label').textContent = 'Copy Email'; }, 2000);
+      });
+
+      enquiryForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const item = {
+          id: 'enq-' + Date.now(),
+          date: new Date().toISOString(),
+          name: document.getElementById('eq-name').value.trim(),
+          email: document.getElementById('eq-email').value.trim(),
+          type: document.getElementById('eq-type').value,
+          message: document.getElementById('eq-message').value.trim(),
+          status: 'New',
+        };
+        enquiries.unshift(item);
+        saveJSON(KEYS.ENQUIRIES, enquiries);
+        postToWebhook('enquiry', item);
+
+        const subject = encodeURIComponent(`${item.type} Enquiry — ${item.name}`);
+        const body = encodeURIComponent(`Name: ${item.name}\nEmail: ${item.email}\nProject Type: ${item.type}\n\n${item.message}`);
+        document.getElementById('eq-prefilled-mailto').href = `mailto:${encodeURIComponent(cmsData.email)}?subject=${subject}&body=${body}`;
+
+        enquiryForm.reset();
+        enquiryForm.classList.add('hidden');
+        eqSuccess.classList.remove('hidden');
+        showToast('Enquiry recorded');
+      });
+
+      // =====================================================================
+      // 7. PRIVACY POLICY & TERMS MODALS
+      // =====================================================================
+      const legalModal = document.getElementById('legal-modal');
+      function openLegal(type) {
+        const titleEl = document.getElementById('legal-title');
+        const bodyEl = document.getElementById('legal-body');
+        const email = escapeHTML(cmsData.email);
+        const name = escapeHTML(cmsData.displayName);
+
+        if (type === 'privacy') {
+          titleEl.textContent = 'Privacy Policy';
+          bodyEl.innerHTML = `
+            <p><strong>Effective Date:</strong> December 2026</p>
+            <p>This portfolio website is operated by <strong>${name}</strong> (${email}). Your privacy is respected and data collection is kept minimal.</p>
+            <p><strong>1. Anonymous Visit Logs:</strong> Basic technical visit details (date/time, device/browser type, viewport size, and referrer) are logged for portfolio analytics. No advertising trackers or third-party data brokers are used.</p>
+            <p><strong>2. Enquiry Form Submissions:</strong> Information you submit through the enquiry form (name, email, project type, and message) is used solely to reply to your request and discuss your project.</p>
+            <p><strong>3. No Data Sale &amp; Deletion Requests:</strong> Your data is never sold or shared. To request deletion of your enquiry details, email <a href="mailto:${email}" class="underline text-ivory">${email}</a>.</p>
+          `;
+        } else {
+          titleEl.textContent = 'Terms & Conditions';
+          bodyEl.innerHTML = `
+            <p><strong>Effective Date:</strong> December 2026</p>
+            <p>By using this portfolio website or submitting an enquiry to <strong>${name}</strong>, you agree to the following terms:</p>
+            <p><strong>1. Portfolio Usage &amp; Intellectual Property:</strong> All designs, code, and case studies showcased on this site remain the intellectual property of ${name} unless otherwise stated.</p>
+            <p><strong>2. Project Engagement Scope:</strong> Submitting an enquiry starts a discussion and does not form a binding agreement until deliverables, timeline, and scope are mutually confirmed in writing.</p>
+            <p><strong>3. Zero-Cost &amp; Custom Builds:</strong> Zero-cost web applications (such as Google Apps Script &amp; Google Sheets solutions) operate within free-tier quotas of third-party platforms (e.g., Google Workspace / Gmail), which remain subject to those providers' terms.</p>
+            <p><strong>4. Contact:</strong> For any questions regarding these terms, write to <a href="mailto:${email}" class="underline text-ivory">${email}</a>.</p>
+          `;
+        }
+        legalModal.classList.add('open');
+      }
+
+      document.getElementById('open-privacy-btn').addEventListener('click', () => openLegal('privacy'));
+      document.getElementById('open-terms-btn').addEventListener('click', () => openLegal('terms'));
+      document.getElementById('legal-close').addEventListener('click', () => legalModal.classList.remove('open'));
+      legalModal.addEventListener('click', e => { if (e.target === legalModal) legalModal.classList.remove('open'); });
+
+      // =====================================================================
+      // 8. ADMIN LOGIN & LIVE CMS DASHBOARD
+      // =====================================================================
+      const adminLoginModal = document.getElementById('admin-login-modal');
+      const adminDashboard = document.getElementById('admin-dashboard');
+
+      function openAdminLogin() {
+        document.getElementById('al-password').value = '';
+        document.getElementById('al-error').classList.add('hidden');
+        adminLoginModal.classList.add('open');
+        setTimeout(() => document.getElementById('al-password').focus(), 100);
+      }
+
+      document.getElementById('open-admin-btn').addEventListener('click', openAdminLogin);
+      document.getElementById('al-close').addEventListener('click', () => adminLoginModal.classList.remove('open'));
+      adminLoginModal.addEventListener('click', e => { if (e.target === adminLoginModal) adminLoginModal.classList.remove('open'); });
+
+      document.getElementById('admin-login-form').addEventListener('submit', e => {
+        e.preventDefault();
+        if (document.getElementById('al-password').value === adminPass) {
+          adminLoginModal.classList.remove('open');
+          openAdminDashboard();
+        } else {
+          document.getElementById('al-error').classList.remove('hidden');
+        }
+      });
+
+      function openAdminDashboard() {
+        renderAdminVisitors();
+        renderAdminEnquiries();
+        populateCMSForm();
+        document.getElementById('set-webhook-url').value = webhookUrl;
+        adminDashboard.classList.add('open');
+      }
+
+      document.getElementById('ad-logout').addEventListener('click', () => adminDashboard.classList.remove('open'));
+
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.admin-pane').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+        });
+      });
+
+      function renderAdminVisitors() {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('stat-total-visits').textContent = visitors.length;
+        document.getElementById('stat-today-visits').textContent = visitors.filter(v => (v.ts || '').startsWith(todayStr)).length;
+
+        const tbody = document.getElementById('visitors-table-body');
+        if (!visitors.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate">No visits logged yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = visitors.map(v => `
+          <tr>
+            <td class="px-4 py-2.5 font-mono text-[11px] whitespace-nowrap">${new Date(v.ts).toLocaleString()}</td>
+            <td class="px-4 py-2.5">${escapeHTML(v.device)}</td>
+            <td class="px-4 py-2.5 font-mono text-[11px]">${escapeHTML(v.viewport || v.screen || '')}</td>
+            <td class="px-4 py-2.5 text-slate">${escapeHTML(v.referrer)}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('clear-visitors-btn').addEventListener('click', () => {
+        visitors = [];
+        saveJSON(KEYS.VISITORS, visitors);
+        renderAdminVisitors();
+        showToast('Visitor logs cleared');
+      });
+
+      function renderAdminEnquiries() {
+        document.getElementById('enq-badge').textContent = enquiries.length;
+        const container = document.getElementById('enquiries-list');
+        if (!enquiries.length) {
+          container.innerHTML = '<div class="p-8 text-center rounded-xl bg-void border border-ivory/12 text-xs text-slate">No client enquiries yet.</div>';
+          return;
+        }
+        container.innerHTML = enquiries.map((eq, idx) => `
+          <div class="p-4 sm:p-5 rounded-xl bg-void border border-ivory/12 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="font-medium text-sm text-ivory">${escapeHTML(eq.name)}</span>
+                <span class="px-2 py-0.5 rounded-full font-mono text-[10px] ${eq.status === 'Replied' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${escapeHTML(eq.status)}</span>
+              </div>
+              <span class="font-mono text-[10px] text-slate">${new Date(eq.date).toLocaleString()}</span>
+            </div>
+            <div class="font-mono text-[11px] text-slate">
+              ${escapeHTML(eq.email)} &middot; <span class="accent-text">${escapeHTML(eq.type)}</span>
+            </div>
+            <p class="text-xs text-ivory/85 leading-relaxed">${escapeHTML(eq.message)}</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a href="mailto:${encodeURIComponent(eq.email)}?subject=${encodeURIComponent('Re: ' + eq.type + ' Enquiry')}" class="px-3 py-1.5 rounded-lg bg-ivory text-void font-mono text-[10px] font-medium">Reply via Email</a>
+              <button type="button" data-mark-idx="${idx}" class="eq-mark-btn px-3 py-1.5 rounded-lg border border-ivory/15 font-mono text-[10px] text-ivory hover:bg-white/5">${eq.status === 'Replied' ? 'Mark New' : 'Mark Replied'}</button>
+              <button type="button" data-del-idx="${idx}" class="eq-del-btn px-3 py-1.5 rounded-lg border border-red-400/30 font-mono text-[10px] text-red-300 hover:bg-red-500/10">Delete</button>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.eq-mark-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = Number(btn.dataset.markIdx);
+            enquiries[i].status = enquiries[i].status === 'Replied' ? 'New' : 'Replied';
+            saveJSON(KEYS.ENQUIRIES, enquiries);
+            renderAdminEnquiries();
+          });
+        });
+
+        container.querySelectorAll('.eq-del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            enquiries.splice(Number(btn.dataset.delIdx), 1);
+            saveJSON(KEYS.ENQUIRIES, enquiries);
+            renderAdminEnquiries();
+            showToast('Enquiry deleted');
+          });
+        });
+      }
+
+      // Live CMS Editor
+      let draftSkills = [];
+      let draftProjects = [];
+
+      function populateCMSForm() {
+        document.getElementById('cms-welcome').value = cmsData.welcomePrefix;
+        document.getElementById('cms-name').value = cmsData.displayName;
+        document.getElementById('cms-suffix').value = cmsData.portfolioSuffix;
+        document.getElementById('cms-email').value = cmsData.email;
+        document.getElementById('cms-location').value = cmsData.location;
+        document.getElementById('cms-bio').value = cmsData.bio;
+        document.getElementById('cms-acad-title').value = cmsData.academicTitle;
+        document.getElementById('cms-acad-loc').value = cmsData.academicLocation;
+        document.getElementById('cms-acad-summary').value = cmsData.academicSummary;
+        draftSkills = JSON.parse(JSON.stringify(cmsData.skills));
+        draftProjects = JSON.parse(JSON.stringify(cmsData.projects));
+        renderCMSSkills();
+        renderCMSProjects();
+      }
+
+      function renderCMSSkills() {
+        const el = document.getElementById('cms-skills-list');
+        el.innerHTML = draftSkills.map((s, i) => `
+          <div class="p-3 rounded-lg bg-void border border-ivory/12 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <input data-sk-title="${i}" value="${escapeHTML(s.title)}" placeholder="Skill title" class="sm:col-span-5 px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+            <input data-sk-desc="${i}" value="${escapeHTML(s.desc || '')}" placeholder="Short description" class="sm:col-span-6 px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+            <button type="button" data-sk-del="${i}" class="sm:col-span-1 py-1.5 rounded border border-red-400/30 text-red-300 text-xs hover:bg-red-500/10">&times;</button>
+          </div>
+        `).join('');
+
+        el.querySelectorAll('[data-sk-title]').forEach(inp => inp.addEventListener('input', () => { draftSkills[inp.dataset.skTitle].title = inp.value; }));
+        el.querySelectorAll('[data-sk-desc]').forEach(inp => inp.addEventListener('input', () => { draftSkills[inp.dataset.skDesc].desc = inp.value; }));
+        el.querySelectorAll('[data-sk-del]').forEach(btn => btn.addEventListener('click', () => { draftSkills.splice(Number(btn.dataset.skDel), 1); renderCMSSkills(); }));
+      }
+
+      function renderCMSProjects() {
+        const el = document.getElementById('cms-projects-list');
+        el.innerHTML = draftProjects.map((p, i) => `
+          <div class="p-4 rounded-xl bg-void border border-ivory/12 space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input data-pr-title="${i}" value="${escapeHTML(p.title)}" placeholder="Project title" class="sm:col-span-6 px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+              <input data-pr-tag="${i}" value="${escapeHTML(p.tag || '')}" placeholder="Tag / Subtitle" class="sm:col-span-5 px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+              <button type="button" data-pr-del="${i}" class="sm:col-span-1 py-1.5 rounded border border-red-400/30 text-red-300 text-xs hover:bg-red-500/10">&times;</button>
+            </div>
+            <textarea data-pr-summary="${i}" rows="2" placeholder="Project overview" class="w-full px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory resize-none">${escapeHTML(p.summary)}</textarea>
+            <input data-pr-stack="${i}" value="${escapeHTML(p.stack || '')}" placeholder="Stack (comma separated)" class="w-full px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+            <input data-pr-high="${i}" value="${escapeHTML(p.highlights || '')}" placeholder="Key features (separated by |)" class="w-full px-3 py-1.5 rounded bg-surface border border-ivory/15 text-xs text-ivory" />
+          </div>
+        `).join('');
+
+        el.querySelectorAll('[data-pr-title]').forEach(inp => inp.addEventListener('input', () => { draftProjects[inp.dataset.prTitle].title = inp.value; }));
+        el.querySelectorAll('[data-pr-tag]').forEach(inp => inp.addEventListener('input', () => { draftProjects[inp.dataset.prTag].tag = inp.value; }));
+        el.querySelectorAll('[data-pr-summary]').forEach(inp => inp.addEventListener('input', () => { draftProjects[inp.dataset.prSummary].summary = inp.value; }));
+        el.querySelectorAll('[data-pr-stack]').forEach(inp => inp.addEventListener('input', () => { draftProjects[inp.dataset.prStack].stack = inp.value; }));
+        el.querySelectorAll('[data-pr-high]').forEach(inp => inp.addEventListener('input', () => { draftProjects[inp.dataset.prHigh].highlights = inp.value; }));
+        el.querySelectorAll('[data-pr-del]').forEach(btn => btn.addEventListener('click', () => { draftProjects.splice(Number(btn.dataset.prDel), 1); renderCMSProjects(); }));
+      }
+
+      document.getElementById('cms-add-skill').addEventListener('click', () => {
+        draftSkills.push({ title: 'New Skill', desc: 'Concise one-line description.' });
+        renderCMSSkills();
+      });
+
+      document.getElementById('cms-add-project').addEventListener('click', () => {
+        draftProjects.push({ id: 'proj-' + Date.now(), title: 'New Project', tag: 'Zero-Cost Architecture', summary: 'Project overview...', stack: 'HTML, CSS, JS', highlights: 'Feature 1 | Feature 2' });
+        renderCMSProjects();
+      });
+
+      document.getElementById('cms-save-btn').addEventListener('click', () => {
+        cmsData = {
+          welcomePrefix: document.getElementById('cms-welcome').value.trim() || DEFAULT_CMS.welcomePrefix,
+          displayName: document.getElementById('cms-name').value.trim() || DEFAULT_CMS.displayName,
+          portfolioSuffix: document.getElementById('cms-suffix').value.trim() || DEFAULT_CMS.portfolioSuffix,
+          email: document.getElementById('cms-email').value.trim() || DEFAULT_CMS.email,
+          location: document.getElementById('cms-location').value.trim(),
+          bio: document.getElementById('cms-bio').value.trim(),
+          academicTitle: document.getElementById('cms-acad-title').value.trim(),
+          academicLocation: document.getElementById('cms-acad-loc').value.trim(),
+          academicSummary: document.getElementById('cms-acad-summary').value.trim(),
+          skills: draftSkills.filter(s => s.title.trim()),
+          projects: draftProjects.filter(p => p.title.trim()),
+        };
+        saveJSON(KEYS.CMS, cmsData);
+        renderPortfolio();
+        showToast('Portfolio updated live');
+      });
+
+      // Settings Tab
+      document.getElementById('set-save-pass').addEventListener('click', () => {
+        const np = document.getElementById('set-new-pass').value.trim();
+        if (np.length < 6) { showToast('Password must be at least 6 characters'); return; }
+        adminPass = np;
+        localStorage.setItem(KEYS.PASS, adminPass);
+        document.getElementById('set-new-pass').value = '';
+        showToast('Admin password updated');
+      });
+
+      document.getElementById('set-save-webhook').addEventListener('click', () => {
+        webhookUrl = document.getElementById('set-webhook-url').value.trim();
+        localStorage.setItem(KEYS.WEBHOOK, webhookUrl);
+        showToast(webhookUrl ? 'Webhook URL saved' : 'Cloud sync disabled');
+      });
+
+      document.getElementById('set-test-webhook').addEventListener('click', () => {
+        const url = document.getElementById('set-webhook-url').value.trim();
+        if (!url) { showToast('Enter a Google Apps Script URL first'); return; }
+        webhookUrl = url;
+        localStorage.setItem(KEYS.WEBHOOK, webhookUrl);
+        postToWebhook('test', { message: 'Test sync from Somnath Portfolio' }).then(ok => {
+          showToast(ok ? 'Test ping sent to Google Sheet' : 'Sync failed — check URL');
+        });
+      });
+
+      document.getElementById('set-reset-defaults').addEventListener('click', () => {
+        cmsData = JSON.parse(JSON.stringify(DEFAULT_CMS));
+        saveJSON(KEYS.CMS, cmsData);
+        renderPortfolio();
+        populateCMSForm();
+        showToast('Restored default portfolio data');
+      });
+
+      // Global Shortcuts (Ctrl+Shift+A for Admin, Escape to close)
+      window.addEventListener('keydown', e => {
+        if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
+          e.preventDefault();
+          openAdminLogin();
+        }
+        if (e.key === 'Escape') {
+          closeProjectDrawer();
+          closeEnquiryModal();
+          legalModal.classList.remove('open');
+          adminLoginModal.classList.remove('open');
+        }
+      });
+
+      renderPortfolio();
+
+      // =====================================================================
+      // 9. WEB AUDIO API PROCEDURAL COSMIC SOUNDSCAPE
+      // =====================================================================
+      let audioCtx = null;
+      let audioEnabled = false;
+      let masterGain = null;
+      let windGain = null;
+      let windFilter = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+        masterGain.connect(audioCtx.destination);
+
+        // Warm low-frequency ambient cello/organ drone (detuned dual oscillators)
+        const droneFilter = audioCtx.createBiquadFilter();
+        droneFilter.type = 'lowpass';
+        droneFilter.frequency.value = 210;
+        droneFilter.connect(masterGain);
+
+        const droneGain = audioCtx.createGain();
+        droneGain.gain.value = 0.14;
+        droneGain.connect(droneFilter);
+
+        [55.0, 55.18, 110.0].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          osc.type = freq === 110.0 ? 'sine' : 'sawtooth';
+          osc.frequency.value = freq;
+          osc.connect(droneGain);
+          osc.start();
+        });
+
+        // Velocity-reactive cosmic warp wind (filtered pink/white noise)
+        const bufSize = audioCtx.sampleRate * 2;
+        const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuf;
+        noise.loop = true;
+
+        windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 280;
+        windFilter.Q.value = 1.6;
+
+        windGain = audioCtx.createGain();
+        windGain.gain.value = 0.012;
+
+        noise.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        noise.start();
+      }
+
+      function playRiftChime() {
+        if (!audioEnabled || !audioCtx || !masterGain) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(528, now);
+          osc.frequency.exponentialRampToValueAtTime(264, now + 0.55);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.62);
+        } catch (e) {}
+      }
+
+      const soundBtn = document.getElementById('sound-btn');
+      const soundDot = document.getElementById('sound-dot');
+      const soundLabel = document.getElementById('sound-label');
+
+      soundBtn.addEventListener('click', () => {
+        initAudio();
+        if (!audioCtx) { showToast('Audio unavailable in this browser'); return; }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioEnabled = !audioEnabled;
+        const now = audioCtx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(audioEnabled ? 0.55 : 0.0001, now, 0.25);
+        soundLabel.textContent = audioEnabled ? 'Sound On' : 'Sound Off';
+        soundDot.className = audioEnabled
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
+          : 'w-1.5 h-1.5 rounded-full bg-ivory/40';
+      });
+
+      // =====================================================================
+      // 10. THREE.JS MULTIVERSE & INTERSTELLAR 3D ENGINE
+      // =====================================================================
+      const canvas = document.getElementById('cinema-canvas');
+      let renderer, scene, camera;
+
+      // 4 Parallel Universe Palettes
+      const UNIVERSES = [
+        { name: 'Prime', hex: '#D6C3A5', rgb: '214, 195, 165', c1: 0xD6C3A5, c2: 0x6B8CAE },
+        { name: 'Cryo',  hex: '#8CD6E8', rgb: '140, 214, 232', c1: 0x8CD6E8, c2: 0x3A6EA5 },
+        { name: 'Nova',  hex: '#E8A87C', rgb: '232, 168, 124', c1: 0xE8A87C, c2: 0xC36A4B },
+        { name: 'Aether',hex: '#B8A4E8', rgb: '184, 164, 232', c1: 0xB8A4E8, c2: 0x6C5CE7 },
+      ];
+      let universeIdx = 0;
+      const targetColor1 = new THREE.Color(UNIVERSES[0].c1);
+      const targetColor2 = new THREE.Color(UNIVERSES[0].c2);
+      const currentColor1 = new THREE.Color(UNIVERSES[0].c1);
+      const currentColor2 = new THREE.Color(UNIVERSES[0].c2);
+
+      // Scroll & Interaction State
+      let targetProgress = 0;
+      let smoothProgress = 0;
+      let scrollVelocity = 0;
+      let autoPlaying = false;
+      let pointerNdc = { x: 0, y: 0 };
+      let smoothPointer = { x: 0, y: 0 };
+      let isPointerDown = false;
+      let holdStrength = 0;
+
+      // Navigation Controls
+      const playBtn = document.getElementById('play-btn');
+      const playDot = document.getElementById('play-dot');
+      const playLabel = document.getElementById('play-label');
+      const chapBtns = Array.from(document.querySelectorAll('.chap-btn'));
+      const actEls = [1, 2, 3, 4, 5].map(n => document.getElementById(`act-${n}`));
+
+      function scrollToProgress(p) {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo({ top: p * maxScroll, behavior: 'smooth' });
+      }
+
+      document.getElementById('nav-home').addEventListener('click', () => scrollToProgress(0));
+      document.getElementById('replay-btn').addEventListener('click', () => {
+        autoPlaying = false;
+        updatePlayUI();
+        scrollToProgress(0);
+      });
+
+      chapBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          autoPlaying = false;
+          updatePlayUI();
+          scrollToProgress(parseFloat(btn.dataset.pos));
+        });
+      });
+
+      function updatePlayUI() {
+        playLabel.textContent = autoPlaying ? 'Pause' : 'Play';
+        playDot.className = autoPlaying
+          ? 'w-1.5 h-1.5 rounded-full bg-champagne animate-pulse'
+          : 'w-1.5 h-1.5 rounded-full bg-ivory/60';
+      }
+
+      playBtn.addEventListener('click', () => {
+        autoPlaying = !autoPlaying;
+        updatePlayUI();
+      });
+
+      window.addEventListener('wheel', () => {
+        if (autoPlaying) { autoPlaying = false; updatePlayUI(); }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', () => {
+        if (autoPlaying) { autoPlaying = false; updatePlayUI(); }
+      }, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        targetProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      }, { passive: true });
+
+      // =====================================================================
+      // PROCEDURAL 1024x1024 ASTRONOMICAL CHRONOMETER DIAL TEXTURE
+      // =====================================================================
+      function createDialTexture() {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1024;
+        const ctx = c.getContext('2d');
+        const cx = 512, cy = 512;
+
+        const grad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 500);
+        grad.addColorStop(0, '#102145');
+        grad.addColorStop(0.75, '#071024');
+        grad.addColorStop(1, '#03060f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Concentric gold hairline rings
+        ctx.strokeStyle = 'rgba(214, 195, 165, 0.42)';
+        [470, 445, 360, 260, 140].forEach((r, i) => {
+          ctx.lineWidth = i === 0 ? 4 : 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Star speckles on dial
+        for (let i = 0; i < 180; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.random() * 350;
+          ctx.fillStyle = `rgba(244, 241, 234, ${0.25 + Math.random() * 0.7})`;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad, 0.8 + Math.random() * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Minute ticks & Roman numerals
+        const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+        ctx.fillStyle = '#F4F1EA';
+        ctx.font = '500 34px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+          const inner = i % 5 === 0 ? 430 : 448;
+          ctx.strokeStyle = i % 5 === 0 ? 'rgba(214, 195, 165, 0.85)' : 'rgba(214, 195, 165, 0.3)';
+          ctx.lineWidth = i % 5 === 0 ? 3 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+          ctx.lineTo(cx + Math.cos(a) * 468, cy + Math.sin(a) * 468);
+          ctx.stroke();
+
+          if (i % 5 === 0) {
+            const idx = i / 5;
+            ctx.fillText(romans[idx], cx + Math.cos(a) * 398, cy + Math.sin(a) * 398);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // =====================================================================
+      // SCENE CONSTRUCTION
+      // =====================================================================
+      let deepStarsMat, midStarsMat, galaxyMat;
+      let chronometerGroup, hourHand, minHand, secHand, gyro1, gyro2;
+      let wormholeMesh, wormholeMat;
+      let blackHoleGroup, bhDiskMat;
+      let exoplanetGroup, exoMat, ringStation;
+      let tesseractGroup, eclipseMat;
+      const rifts = [];
+
+      function initThreeScene() {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x030305, 1);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 600);
+        camera.position.set(0, 0, 12);
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+        const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.35);
+        keyLight.position.set(8, 12, 10);
+        scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0x8cd6e8, 0.75);
+        rimLight.position.set(-10, -4, -6);
+        scene.add(rimLight);
+
+        // -----------------------------------------------------------------
+        // A. 22,200+ MULTI-LAYERED GLSL STARFIELD
+        // -----------------------------------------------------------------
+        // Layer 1: 14,000 Deep Twinkling Spectral Stars
+        const deepCount = 14000;
+        const deepPos = new Float32Array(deepCount * 3);
+        const deepSize = new Float32Array(deepCount);
+        const deepPhase = new Float32Array(deepCount);
+        for (let i = 0; i < deepCount; i++) {
+          const r = 45 + Math.random() * 190;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          deepPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+          deepPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+          deepPos[i * 3 + 2] = -Math.random() * 240 + 35;
+          deepSize[i] = 0.7 + Math.random() * 2.2;
+          deepPhase[i] = Math.random() * 6.283;
+        }
+        const deepGeo = new THREE.BufferGeometry();
+        deepGeo.setAttribute('position', new THREE.BufferAttribute(deepPos, 3));
+        deepGeo.setAttribute('aSize', new THREE.BufferAttribute(deepSize, 1));
+        deepGeo.setAttribute('aPhase', new THREE.BufferAttribute(deepPhase, 1));
+
+        deepStarsMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uColor1: { value: currentColor1 },
+            uColor2: { value: currentColor2 },
+          },
+          vertexShader: `
+            attribute float aSize;
+            attribute float aPhase;
+            uniform float uTime;
+            varying float vAlpha;
+            varying float vMix;
+            void main() {
+              vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+              gl_Position = projectionMatrix * mvPos;
+              float twinkle = 0.55 + 0.45 * sin(uTime * 1.6 + aPhase);
+              vAlpha = twinkle;
+              vMix = fract(aPhase * 1.37);
+              gl_PointSize = clamp(aSize * (160.0 / max(1.0, -mvPos.z)), 1.0, 5.5);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor1;
+            uniform vec3 uColor2;
+            varying float vAlpha;
+            varying float vMix;
+            void main() {
+              float d = length(gl_PointCoord - vec2(0.5));
+              if (d > 0.5) discard;
+              float core = smoothstep(0.5, 0.05, d);
+              vec3 col = mix(vec3(0.96, 0.95, 0.92), mix(uColor1, uColor2, vMix), 0.45);
+              gl_FragColor = vec4(col, core * vAlpha * 0.85);
+            }
+          `,
+        });
+        scene.add(new THREE.Points(deepGeo, deepStarsMat));
+
+        // Layer 2: 5,000 Velocity-Reactive & Gravity-Well Mid-Field Stars
+        const midCount = 5000;
+        const midPos = new Float32Array(midCount * 3);
+        const midSeed = new Float32Array(midCount);
+        for (let i = 0; i < midCount; i++) {
+          midPos[i * 3]     = (Math.random() - 0.5) * 90;
+          midPos[i * 3 + 1] = (Math.random() - 0.5) * 65;
+          midPos[i * 3 + 2] = -Math.random() * 210 + 18;
+          midSeed[i] = Math.random();
+        }
+        const midGeo = new THREE.BufferGeometry();
+        midGeo.setAttribute('position', new THREE.BufferAttribute(midPos, 3));
+        midGeo.setAttribute('aSeed', new THREE.BufferAttribute(midSeed, 1));
+
+        midStarsMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uVel: { value: 0 },
+            uHold: { value: 0 },
+            uPointer: { value: new THREE.Vector2(0, 0) },
+            uColor1: { value: currentColor1 },
+          },
+          vertexShader: `
+            attribute float aSeed;
+            uniform float uTime;
+            uniform float uVel;
+            uniform float uHold;
+            uniform vec2 uPointer;
+            varying float vSeed;
+            void main() {
+              vec3 p = position;
+              // Gravity well spiral when holding pointer
+              vec2 toPtr = (uPointer * vec2(18.0, 11.0)) - p.xy;
+              float dist = length(toPtr) + 0.5;
+              float pull = uHold * exp(-dist * 0.085);
+              float ang = pull * 2.4;
+              float s = sin(ang), c = cos(ang);
+              vec2 rot = vec2(toPtr.x * c - toPtr.y * s, toPtr.x * s + toPtr.y * c);
+              p.xy += (toPtr - rot) * pull * 0.75 + toPtr * pull * 0.18;
+              p.z += uVel * 18.0 * (0.4 + aSeed);
+
+              vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+              gl_Position = projectionMatrix * mvPos;
+              vSeed = aSeed;
+              float warpBoost = 1.0 + min(abs(uVel) * 18.0, 3.0);
+              gl_PointSize = clamp((1.2 + aSeed * 2.1) * warpBoost * (120.0 / max(1.0, -mvPos.z)), 1.2, 8.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor1;
+            varying float vSeed;
+            void main() {
+              float d = length(gl_PointCoord - vec2(0.5));
+              if (d > 0.5) discard;
+              float glow = smoothstep(0.5, 0.0, d);
+              vec3 col = mix(vec3(0.98, 0.97, 0.94), uColor1, vSeed * 0.65);
+              gl_FragColor = vec4(col, glow * 0.9);
+            }
+          `,
+        });
+        scene.add(new THREE.Points(midGeo, midStarsMat));
+
+        // Layer 3: 3,200 Spiral Galaxy Dust Particles
+        const galCount = 3200;
+        const galPos = new Float32Array(galCount * 3);
+        for (let i = 0; i < galCount; i++) {
+          const arm = i % 3;
+          const r = Math.pow(Math.random(), 1.4) * 58;
+          const angle = r * 0.24 + (arm * Math.PI * 2) / 3 + (Math.random() - 0.5) * 0.65;
+          galPos[i * 3]     = Math.cos(angle) * r;
+          galPos[i * 3 + 1] = (Math.random() - 0.5) * 14 + Math.sin(r * 0.1) * 4;
+          galPos[i * 3 + 2] = Math.sin(angle) * r - 75;
+        }
+        const galGeo = new THREE.BufferGeometry();
+        galGeo.setAttribute('position', new THREE.BufferAttribute(galPos, 3));
+        galaxyMat = new THREE.PointsMaterial({
+          size: 0.26,
+          color: 0xD6C3A5,
+          transparent: true,
+          opacity: 0.38,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        scene.add(new THREE.Points(galGeo, galaxyMat));
+
+        // -----------------------------------------------------------------
+        // B. ACT I: SUSPENDED CELESTIAL CHRONOMETER & GYROSCOPIC ASTROLABE
+        // -----------------------------------------------------------------
+        chronometerGroup = new THREE.Group();
+        chronometerGroup.position.set(0, 0, 2.2);
+
+        const bezelMat = new THREE.MeshStandardMaterial({
+          color: 0xd6c3a5,
+          metalness: 0.88,
+          roughness: 0.22,
+        });
+
+        const bezel = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.13, 24, 96), bezelMat);
+        chronometerGroup.add(bezel);
+
+        const dialMesh = new THREE.Mesh(
+          new THREE.CircleGeometry(2.05, 72),
+          new THREE.MeshBasicMaterial({ map: createDialTexture() })
+        );
+        chronometerGroup.add(dialMesh);
+
+        // Live Clock Hands
+        const handMat = new THREE.MeshBasicMaterial({ color: 0xF4F1EA });
+        const secMat = new THREE.MeshBasicMaterial({ color: 0xD6C3A5 });
+
+        hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.04), handMat);
+        hourHand.geometry.translate(0, 0.45, 0.06);
+        chronometerGroup.add(hourHand);
+
+        minHand = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.48, 0.04), handMat);
+        minHand.geometry.translate(0, 0.65, 0.08);
+        chronometerGroup.add(minHand);
+
+        secHand = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.65, 0.03), secMat);
+        secHand.geometry.translate(0, 0.72, 0.1);
+        chronometerGroup.add(secHand);
+
+        // Counter-Rotating Gyroscopic Astrolabe Rings
+        gyro1 = new THREE.Mesh(
+          new THREE.TorusGeometry(2.75, 0.025, 16, 100),
+          new THREE.MeshBasicMaterial({ color: 0xD6C3A5, transparent: true, opacity: 0.45 })
+        );
+        gyro2 = new THREE.Mesh(
+          new THREE.TorusGeometry(3.2, 0.018, 16, 100),
+          new THREE.MeshBasicMaterial({ color: 0x8CD6E8, transparent: true, opacity: 0.28 })
+        );
+        chronometerGroup.add(gyro1, gyro2);
+        scene.add(chronometerGroup);
+
+        // -----------------------------------------------------------------
+        // C. ACT II: CUSTOM GLSL BRANE-FOLD WORMHOLE TUNNEL
+        // -----------------------------------------------------------------
+        const wormholeGeo = new THREE.CylinderGeometry(8.5, 8.5, 65, 48, 24, true);
+        wormholeGeo.rotateX(Math.PI / 2);
+        wormholeMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uOpacity: { value: 0 },
+            uColor1: { value: currentColor1 },
+            uColor2: { value: currentColor2 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uOpacity;
+            uniform vec3 uColor1;
+            uniform vec3 uColor2;
+            varying vec2 vUv;
+            void main() {
+              float angle = vUv.x * 6.28318;
+              float bands = sin(angle * 12.0 + vUv.y * 28.0 - uTime * 3.2) * 0.5 + 0.5;
+              float rings = sin(vUv.y * 42.0 - uTime * 4.5) * 0.5 + 0.5;
+              float edgeFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+              vec3 col = mix(uColor2, uColor1, bands * rings);
+              float alpha = (0.12 + 0.35 * pow(bands * rings, 1.6)) * edgeFade * uOpacity;
+              gl_FragColor = vec4(col, alpha);
+            }
+          `,
+        });
+        wormholeMesh = new THREE.Mesh(wormholeGeo, wormholeMat);
+        wormholeMesh.position.set(0, 0, -45);
+        scene.add(wormholeMesh);
+
+        // -----------------------------------------------------------------
+        // D. ACT III: GARGANTUA BLACK HOLE & ACCRETION DISK
+        // -----------------------------------------------------------------
+        blackHoleGroup = new THREE.Group();
+        blackHoleGroup.position.set(-4.2, 0.2, -96);
+
+        const eventHorizon = new THREE.Mesh(
+          new THREE.SphereGeometry(2.85, 48, 48),
+          new THREE.MeshBasicMaterial({ color: 0x000000 })
+        );
+        blackHoleGroup.add(eventHorizon);
+
+        const photonRing = new THREE.Mesh(
+          new THREE.RingGeometry(2.88, 3.12, 96),
+          new THREE.MeshBasicMaterial({ color: 0xF4F1EA, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+        );
+        blackHoleGroup.add(photonRing);
+
+        bhDiskMat = new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uColor1: { value: currentColor1 },
+            uColor2: { value: currentColor2 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uColor1;
+            uniform vec3 uColor2;
+            varying vec2 vUv;
+            void main() {
+              vec2 p = vUv * 2.0 - 1.0;
+              float r = length(p);
+              if (r < 0.34 || r > 1.0) discard;
+              float a = atan(p.y, p.x);
+              float swirl = sin(a * 6.0 - r * 18.0 + uTime * 2.4) * 0.5 + 0.5;
+              float doppler = 0.65 + 0.45 * cos(a - 0.6);
+              float radial = smoothstep(0.34, 0.44, r) * smoothstep(1.0, 0.48, r);
+              vec3 col = mix(uColor2, vec3(1.0, 0.96, 0.88), swirl * doppler * 0.85);
+              col = mix(col, uColor1, 0.45);
+              gl_FragColor = vec4(col, radial * (0.45 + 0.55 * swirl) * doppler);
+            }
+          `,
+        });
+
+        const diskPlane = new THREE.Mesh(new THREE.PlaneGeometry(17, 17), bhDiskMat);
+        diskPlane.rotation.x = Math.PI * 0.43;
+        diskPlane.rotation.y = 0.12;
+        blackHoleGroup.add(diskPlane);
+
+        // Gravitationally Lensed Upper Halo Arc
+        const lensedArc = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), bhDiskMat);
+        lensedArc.rotation.z = 0.15;
+        blackHoleGroup.add(lensedArc);
+
+        scene.add(blackHoleGroup);
+
+        // -----------------------------------------------------------------
+        // E. ACT IV: FRESNEL EXOPLANET & ENDURANCE RING STATION
+        // -----------------------------------------------------------------
+        exoplanetGroup = new THREE.Group();
+        exoplanetGroup.position.set(4.5, -1.6, -142);
+
+        exoMat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 },
+            uColor1: { value: currentColor1 },
+            uColor2: { value: currentColor2 },
+          },
+          vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewPos;
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              vNormal = normalize(normalMatrix * normal);
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              vViewPos = -mv.xyz;
+              gl_Position = projectionMatrix * mv;
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uColor1;
+            uniform vec3 uColor2;
+            varying vec3 vNormal;
+            varying vec3 vViewPos;
+            varying vec2 vUv;
+            void main() {
+              vec3 n = normalize(vNormal);
+              vec3 v = normalize(vViewPos);
+              vec3 lightDir = normalize(vec3(-0.7, 0.55, 0.45));
+              float diff = max(dot(n, lightDir), 0.0);
+              float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+              float bands = sin(vUv.y * 24.0 + sin(vUv.x * 12.0 + uTime * 0.18)) * 0.5 + 0.5;
+              vec3 surface = mix(vec3(0.04, 0.06, 0.11), vec3(0.16, 0.21, 0.30), bands) * (0.12 + diff * 0.9);
+              vec3 rim = mix(uColor2, uColor1, 0.4) * fresnel * 1.15;
+              gl_FragColor = vec4(surface + rim, 1.0);
+            }
+          `,
+        });
+        const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(5.2, 64, 64), exoMat);
+        exoplanetGroup.add(planetMesh);
+
+        // Endurance-Style Ring Space Station
+        ringStation = new THREE.Group();
+        ringStation.position.set(-4.2, 2.2, 3.6);
+        const stationRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.15, 0.06, 12, 48),
+          new THREE.MeshStandardMaterial({ color: 0xF4F1EA, metalness: 0.7, roughness: 0.3 })
+        );
+        ringStation.add(stationRing);
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          const pod = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 0.24, 0.16),
+            new THREE.MeshStandardMaterial({ color: 0xd6c3a5, metalness: 0.6, roughness: 0.35 })
+          );
+          pod.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
+          pod.rotation.z = ang;
+          ringStation.add(pod);
+        }
+        exoplanetGroup.add(ringStation);
+        scene.add(exoplanetGroup);
+
+        // -----------------------------------------------------------------
+        // F. ACT V: 4D QUANTUM TESSERACT & TOTAL SOLAR ECLIPSE
+        // -----------------------------------------------------------------
+        tesseractGroup = new THREE.Group();
+        tesseractGroup.position.set(0, 0, -186);
+
+        // Outer & Inner Wireframe Cubes + Connecting Vertices (4D Hypercube projection)
+        const outerCube = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(7.2, 7.2, 7.2)),
+          new THREE.LineBasicMaterial({ color: 0xD6C3A5, transparent: true, opacity: 0.28 })
+        );
+        const innerCube = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(3.8, 3.8, 3.8)),
+          new THREE.LineBasicMaterial({ color: 0xF4F1EA, transparent: true, opacity: 0.38 })
+        );
+        tesseractGroup.add(outerCube, innerCube);
+
+        // Total Solar Eclipse Corona behind Tesseract
+        eclipseMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uColor1: { value: currentColor1 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform vec3 uColor1;
+            varying vec2 vUv;
+            void main() {
+              vec2 p = vUv * 2.0 - 1.0;
+              float r = length(p);
+              float a = atan(p.y, p.x);
+              float rays = 0.8 + 0.2 * sin(a * 14.0 + uTime * 0.9) * cos(a * 7.0 - uTime * 0.5);
+              float ring = exp(-abs(r - 0.34) * 16.0) * 1.15;
+              float corona = smoothstep(0.95, 0.34, r) * 0.35 * rays;
+              float mask = smoothstep(0.30, 0.34, r);
+              vec3 col = mix(uColor1, vec3(1.0, 0.98, 0.94), 0.55);
+              gl_FragColor = vec4(col, (ring + corona) * mask);
+            }
+          `,
+        });
+        const eclipsePlane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), eclipseMat);
+        eclipsePlane.position.z = -3.5;
+        tesseractGroup.add(eclipsePlane);
+        scene.add(tesseractGroup);
+
+        // Resize Handler
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+
+      // =====================================================================
+      // TAP-ANYWHERE 3D MULTIVERSE RIFT PORTAL & STAR BURST
+      // =====================================================================
+      function spawnMultiverseRift(clientX, clientY) {
+        if (!scene || !camera) return;
+
+        // Cycle Universe Palette
+        universeIdx = (universeIdx + 1) % UNIVERSES.length;
+        const u = UNIVERSES[universeIdx];
+        targetColor1.setHex(u.c1);
+        targetColor2.setHex(u.c2);
+        document.documentElement.style.setProperty('--accent', u.hex);
+        document.documentElement.style.setProperty('--accent-rgb', u.rgb);
+        playRiftChime();
+
+        // Project pointer onto 3D plane in front of camera
+        const ndcX = (clientX / window.innerWidth) * 2 - 1;
+        const ndcY = -(clientY / window.innerHeight) * 2 + 1;
+        const vec = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera);
+        const dir = vec.sub(camera.position).normalize();
+        const pos = camera.position.clone().add(dir.multiplyScalar(14));
+
+        const group = new THREE.Group();
+        group.position.copy(pos);
+        group.lookAt(camera.position);
+
+        // Expanding Lensing Ring
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: u.c1,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.28, 64), ringMat);
+        group.add(ring);
+
+        // Explosive Burst of 260 Parallax Stars
+        const burstCount = 260;
+        const bPos = new Float32Array(burstCount * 3);
+        const bVel = new Float32Array(burstCount * 3);
+        for (let i = 0; i < burstCount; i++) {
+          bPos[i * 3] = 0; bPos[i * 3 + 1] = 0; bPos[i * 3 + 2] = 0;
+          const a = Math.random() * Math.PI * 2;
+          const spd = 0.05 + Math.random() * 0.22;
+          bVel[i * 3]     = Math.cos(a) * spd;
+          bVel[i * 3 + 1] = Math.sin(a) * spd;
+          bVel[i * 3 + 2] = (Math.random() - 0.5) * 0.14;
+        }
+        const bGeo = new THREE.BufferGeometry();
+        bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+        const bMat = new THREE.PointsMaterial({
+          size: 0.14,
+          color: u.c1,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const burst = new THREE.Points(bGeo, bMat);
+        group.add(burst);
+
+        scene.add(group);
+        rifts.push({ group, ring, ringMat, burst, bGeo, bVel, bMat, age: 0 });
+      }
+
+      // Pointer & Gravity Well Listeners
+      window.addEventListener('pointermove', e => {
+        pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      });
+
+      window.addEventListener('pointerdown', e => {
+        if (e.target.closest('.ui-stop')) return;
+        isPointerDown = true;
+        spawnMultiverseRift(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('pointerup', () => { isPointerDown = false; });
+      window.addEventListener('pointercancel', () => { isPointerDown = false; });
+
+      // =====================================================================
+      // MAIN ANIMATION & 5-ACT CROSSFADE LOOP
+      // =====================================================================
+      const clock = new THREE.Clock();
+
+      function updateActsUI(p) {
+        // 5 evenly spaced act windows across 0.0 -> 1.0
+        const centers = [0.0, 0.26, 0.50, 0.74, 0.98];
+        const spans   = [0.18, 0.18, 0.18, 0.18, 0.18];
+
+        let closestIdx = 0;
+        let minD = 999;
+
+        actEls.forEach((el, idx) => {
+          const d = Math.abs(p - centers[idx]);
+          if (d < minD) { minD = d; closestIdx = idx; }
+          let op = 1 - d / spans[idx];
+          if (idx === 0 && p < 0.08) op = 1;
+          if (idx === 4 && p > 0.92) op = 1;
+          op = Math.max(0, Math.min(1, op));
+
+          el.style.opacity = op.toFixed(3);
+          el.style.transform = `translate3d(0, ${((p - centers[idx]) * -36).toFixed(1)}px, 0)`;
+          el.classList.toggle('active', op > 0.02);
+        });
+
+        // Update Chapter Scrubber Dots
+        chapBtns.forEach((btn, idx) => {
+          const dot = btn.querySelector('.chap-dot');
+          const lbl = btn.querySelector('.chap-label');
+          if (idx === closestIdx) {
+            dot.style.backgroundColor = 'var(--accent)';
+            dot.style.transform = 'scale(1.6)';
+            lbl.style.opacity = '1';
+          } else {
+            dot.style.backgroundColor = 'rgba(255,255,255,0.28)';
+            dot.style.transform = 'scale(1)';
+            lbl.style.opacity = '';
+          }
+        });
+
+        // Hide floating availability pill cleanly on Contact Act V
+        if (!barDismissed && floatingBar) {
+          floatingBar.style.opacity = p > 0.86 ? '0' : '1';
+          floatingBar.style.pointerEvents = p > 0.86 ? 'none' : 'auto';
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Auto-play cinematic scroll
+        if (autoPlaying) {
+          const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          const next = Math.min(1, targetProgress + dt * 0.032);
+          window.scrollTo(0, next * maxScroll);
+          targetProgress = next;
+          if (next >= 0.995) { autoPlaying = false; updatePlayUI(); }
+        }
+
+        // Inertial Scroll LERP
+        const prevP = smoothProgress;
+        smoothProgress += (targetProgress - smoothProgress) * 0.075;
+        scrollVelocity = (smoothProgress - prevP) / Math.max(dt, 0.008);
+
+        // Smooth Pointer & Gravity Well Hold
+        smoothPointer.x += (pointerNdc.x - smoothPointer.x) * 0.08;
+        smoothPointer.y += (pointerNdc.y - smoothPointer.y) * 0.08;
+        holdStrength += ((isPointerDown ? 1 : 0) - holdStrength) * 0.08;
+
+        // Smooth Universe Palette Morph
+        currentColor1.lerp(targetColor1, 0.04);
+        currentColor2.lerp(targetColor2, 0.04);
+
+        // Audio Warp Wind Response
+        if (audioEnabled && audioCtx && windGain && windFilter) {
+          const speed = Math.min(Math.abs(scrollVelocity) * 2.2, 1.0);
+          windGain.gain.setTargetAtTime(0.012 + speed * 0.065, audioCtx.currentTime, 0.12);
+          windFilter.frequency.setTargetAtTime(260 + speed * 920, audioCtx.currentTime, 0.12);
+        }
+
+        // Camera Flight Path (z: 12 -> -173) + Dynamic Warp FOV Kick & Subtle Roll
+        camera.position.z = 12 - smoothProgress * 185;
+        camera.position.x = smoothPointer.x * 1.15;
+        camera.position.y = smoothPointer.y * 0.75;
+        camera.rotation.z = Math.sin(smoothProgress * Math.PI * 2) * 0.035 + smoothPointer.x * -0.025;
+
+        const targetFov = 50 + Math.min(Math.abs(scrollVelocity) * 38, 28);
+        camera.fov += (targetFov - camera.fov) * 0.09;
+        camera.updateProjectionMatrix();
+
+        // Update Starfield Uniforms
+        if (deepStarsMat) deepStarsMat.uniforms.uTime.value = elapsed;
+        if (midStarsMat) {
+          midStarsMat.uniforms.uTime.value = elapsed;
+          midStarsMat.uniforms.uVel.value = scrollVelocity;
+          midStarsMat.uniforms.uHold.value = holdStrength;
+          midStarsMat.uniforms.uPointer.value.set(smoothPointer.x, smoothPointer.y);
+        }
+        if (galaxyMat) galaxyMat.color.copy(currentColor1);
+
+        // Act I: Celestial Chronometer Real-Time Hands & Pendulum
+        if (chronometerGroup) {
+          const now = new Date();
+          const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+          const min = now.getMinutes() + sec / 60;
+          const hr  = (now.getHours() % 12) + min / 60;
+          secHand.rotation.z  = -(sec / 60) * Math.PI * 2;
+          minHand.rotation.z  = -(min / 60) * Math.PI * 2;
+          hourHand.rotation.z = -(hr  / 12) * Math.PI * 2;
+
+          chronometerGroup.rotation.y = Math.sin(elapsed * 0.45) * 0.18 + smoothPointer.x * 0.22;
+          chronometerGroup.rotation.x = Math.cos(elapsed * 0.35) * 0.08 - smoothPointer.y * 0.16;
+          gyro1.rotation.x = elapsed * 0.35;
+          gyro1.rotation.y = elapsed * 0.22;
+          gyro2.rotation.y = -elapsed * 0.28;
+          gyro2.rotation.z = elapsed * 0.19;
+        }
+
+        // Act II: Wormhole Tunnel Visibility & Flow
+        if (wormholeMat) {
+          wormholeMat.uniforms.uTime.value = elapsed;
+          const wBell = Math.exp(-Math.pow((smoothProgress - 0.26) / 0.14, 2));
+          wormholeMat.uniforms.uOpacity.value = wBell * (0.45 + Math.min(Math.abs(scrollVelocity) * 1.4, 0.55));
+        }
+
+        // Act III: Gargantua Black Hole
+        if (bhDiskMat) bhDiskMat.uniforms.uTime.value = elapsed;
+
+        // Act IV: Exoplanet & Endurance Ring Station
+        if (exoMat) exoMat.uniforms.uTime.value = elapsed;
+        if (ringStation) {
+          ringStation.rotation.z = elapsed * 0.42;
+          ringStation.rotation.x = 0.65 + Math.sin(elapsed * 0.3) * 0.1;
+        }
+
+        // Act V: 4D Quantum Tesseract & Eclipse
+        if (tesseractGroup) {
+          tesseractGroup.children[0].rotation.x = elapsed * 0.14;
+          tesseractGroup.children[0].rotation.y = elapsed * 0.18;
+          tesseractGroup.children[1].rotation.x = -elapsed * 0.22;
+          tesseractGroup.children[1].rotation.z = elapsed * 0.16;
+        }
+        if (eclipseMat) eclipseMat.uniforms.uTime.value = elapsed;
+
+        // Update Active Multiverse Rifts
+        for (let i = rifts.length - 1; i >= 0; i--) {
+          const rf = rifts[i];
+          rf.age += dt;
+          const life = rf.age / 1.45;
+          if (life >= 1) {
+            scene.remove(rf.group);
+            rf.bGeo.dispose();
+            rf.bMat.dispose();
+            rf.ring.geometry.dispose();
+            rf.ringMat.dispose();
+            rifts.splice(i, 1);
+            continue;
+          }
+          const scale = 1 + life * 11.5;
+          rf.ring.scale.set(scale, scale, 1);
+          rf.ringMat.opacity = (1 - life) * 0.85;
+          rf.bMat.opacity = (1 - life) * 0.95;
+
+          const posArr = rf.bGeo.attributes.position.array;
+          for (let j = 0; j < posArr.length; j += 3) {
+            posArr[j]     += rf.bVel[j];
+            posArr[j + 1] += rf.bVel[j + 1];
+            posArr[j + 2] += rf.bVel[j + 2];
+          }
+          rf.bGeo.attributes.position.needsUpdate = true;
+        }
+
+        updateActsUI(smoothProgress);
+        renderer.render(scene, camera);
+      }
+
+      // Initialize Three.js Engine Safely on Window Load
+      function bootEngine() {
+        try {
+          if (typeof THREE !== 'undefined') {
+            initThreeScene();
+            animate();
+          } else {
+            updateActsUI(0);
+          }
+        } catch (err) {
+          updateActsUI(0);
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        bootEngine();
+      } else {
+        window.addEventListener('load', bootEngine);
+      }
+    })();
+  </script>
+</body>
+</html>
